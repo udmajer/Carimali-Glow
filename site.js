@@ -423,7 +423,9 @@
       message: extra.map(([label, value]) => `${label}: ${String(value).trim()}`).join(" · "),
       consent_marketing: data.get("consent_marketing") === "on",
       consent_share_with_partner: data.get("consent_share_with_partner") === "on",
-      page_path: window.location.href,
+      // Origin + path only: the lead spine caps page_path at 255 characters and rejects the lead beyond it
+      // (tracking tails such as fbclid/gclid push full URLs past the cap). UTMs travel separately in `utm`.
+      page_path: window.location.origin + window.location.pathname,
       utm,
       lang: apiLanguage,
       website: String(data.get("website") || "")

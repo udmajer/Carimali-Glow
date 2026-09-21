@@ -114,7 +114,7 @@ for (const [key, value] of Object.entries(expectedValues)) {
   if (successPayload?.[key] !== value) failures.push(`${key}: expected ${JSON.stringify(value)}, got ${JSON.stringify(successPayload?.[key])}`);
 }
 if (successPayload?.utm?.utm_source !== "qa" || successPayload?.utm?.utm_campaign !== "glow") failures.push("UTM parameters were not captured");
-if (!successPayload?.page_path?.includes("utm_source=qa")) failures.push("page_path is not the full URL");
+if (!successPayload?.page_path || !/^https?:\/\/[^?#]+$/.test(successPayload.page_path)) failures.push("page_path is not origin + path (no query or fragment; the spine caps it at 255 characters)");
 if (await page.inputValue('[name="name"]')) failures.push("success did not reset the form");
 
 for (const scenario of [

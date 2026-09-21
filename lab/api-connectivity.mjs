@@ -20,7 +20,7 @@ const result = await page.evaluate(async () => {
     product_interest: "Traditional",
     consent_marketing: false,
     consent_share_with_partner: true,
-    page_path: location.href,
+    page_path: location.origin + location.pathname,
     utm: {},
     lang: "en",
     website: ""
