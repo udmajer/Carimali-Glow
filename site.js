@@ -361,6 +361,57 @@
 
   populateCountries();
 
+  // Italian requests must carry the provincia: the Italy team needs it to know who follows up. Choosing Italy adds the
+  // field after the country; any other country removes it. Sent as `province` (two letters) to the lead spine.
+  const ITALIAN_PROVINCES = (
+    "AG Agrigento|AL Alessandria|AN Ancona|AO Aosta|AR Arezzo|AP Ascoli Piceno|AT Asti|AV Avellino|BA Bari|BT Barle"
+    + "tta-Andria-Trani|BL Belluno|BN Benevento|BG Bergamo|BI Biella|BO Bologna|BZ Bolzano|BS Brescia|BR Brindisi|CA "
+    + "Cagliari|CL Caltanissetta|CB Campobasso|CE Caserta|CT Catania|CZ Catanzaro|CH Chieti|CO Como|CS Cosenza|CR Cre"
+    + "mona|KR Crotone|CN Cuneo|EN Enna|FM Fermo|FE Ferrara|FI Firenze|FG Foggia|FC Forlì-Cesena|FR Frosinone|OT Gall"
+    + "ura Nord-Est Sardegna|GE Genova|GO Gorizia|GR Grosseto|IM Imperia|IS Isernia|AQ L'Aquila|SP La Spezia|LT Latin"
+    + "a|LE Lecce|LC Lecco|LI Livorno|LO Lodi|LU Lucca|MC Macerata|MN Mantova|MS Massa-Carrara|MT Matera|VS Medio Cam"
+    + "pidano|ME Messina|MI Milano|MO Modena|MB Monza e Brianza|NA Napoli|NO Novara|NU Nuoro|OG Ogliastra|OR Oristano"
+    + "|PD Padova|PA Palermo|PR Parma|PV Pavia|PG Perugia|PU Pesaro e Urbino|PE Pescara|PC Piacenza|PI Pisa|PT Pistoi"
+    + "a|PN Pordenone|PZ Potenza|PO Prato|RG Ragusa|RA Ravenna|RC Reggio Calabria|RE Reggio Emilia|RI Rieti|RN Rimini"
+    + "|RM Roma|RO Rovigo|SA Salerno|SS Sassari|SV Savona|SI Siena|SR Siracusa|SO Sondrio|SU Sulcis Iglesiente|TA Tar"
+    + "anto|TE Teramo|TR Terni|TO Torino|TP Trapani|TN Trento|TV Treviso|TS Trieste|UD Udine|VA Varese|VE Venezia|VB "
+    + "Verbano-Cusio-Ossola|VC Vercelli|VR Verona|VV Vibo Valentia|VI Vicenza|VT Viterbo"
+  ).split("|");
+  const provinceCopy = {
+    it: ["Provincia *", "Seleziona la provincia"],
+    de: ["Provinz *", "Provinz auswählen"],
+    es: ["Provincia *", "Seleccione la provincia"]
+  }[pageLanguage] || ["Province *", "Select a province"];
+  let provinceField = null;
+
+  function syncProvince() {
+    if (!countrySelect) return;
+    const italy = countrySelect.value === "IT";
+    if (italy && !provinceField) {
+      provinceField = document.createElement("label");
+      const caption = document.createElement("span");
+      caption.textContent = provinceCopy[0];
+      const select = document.createElement("select");
+      select.name = "province";
+      select.autocomplete = "address-level1";
+      select.required = true;
+      select.append(new Option(provinceCopy[1], ""));
+      ITALIAN_PROVINCES.forEach((entry) => {
+        const code = entry.slice(0, 2);
+        select.append(new Option(`${entry.slice(3)} (${code})`, code));
+      });
+      provinceField.append(caption, select);
+      countrySelect.closest("label").after(provinceField);
+    } else if (!italy && provinceField) {
+      provinceField.remove();
+      provinceField = null;
+    }
+  }
+
+  countrySelect?.addEventListener("change", syncProvince);
+  form?.addEventListener("reset", () => window.setTimeout(syncProvince));
+  syncProvince();
+
   function setFormStatus(message, type = "") {
     if (!formStatus) return;
     formStatus.textContent = message;
@@ -435,6 +486,8 @@
     const timeframe = String(data.get("timeframe") || "");
     const hasDistributor = String(data.get("has_distributor") || "");
 
+    const province = String(data.get("province") || "");
+    if (province) payload.province = province;
     if (cupsPerDay !== null) payload.cups_per_day = cupsPerDay;
     if (venueCount !== null) payload.venue_count = venueCount;
     if (timeframe) payload.timeframe = timeframe;
